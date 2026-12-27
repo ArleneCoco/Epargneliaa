@@ -1,6 +1,24 @@
-# Épargnélia V3.0 — Le classeur A6 vivant
+# Épargnélia V3.2 — Le classeur A6 intuitif
 
 Application personnelle en français, responsive et autonome, sans dépendance, sans compte bancaire connecté et sans paiement réel. V3 refond l'expérience : couverture fermée à ouvrir, classeur à six anneaux, intercalaires latéraux, feuilletage, pochettes à fermeture éclair manipulable, fiches de défis, porte-monnaie à ouvrir et budget par semaine. Les proportions évoquent le papier A6 (105 × 148 mm) et s'adaptent à l'écran.
+
+V3.1 a renouvelé la miniature Épargnélia : icône de classeur rose en relief, pochette transparente, pièce dorée et fleur pastel. Les fonctions budgétaires V3.0 sont conservées. Pour voir la nouvelle icône déjà installée sur iPhone, supprimer le raccourci de l’écran d’accueil (sans effacer les données du navigateur), puis le recréer après le déploiement. Sauvegarder le JSON avant toute manipulation.
+## Nouveautés de la V3.2
+
+- **Couverture sans gros logo** : le symbole par défaut disparaît. Choix d'une décoration discrète ou d'aucune décoration. Les anciens emblèmes choisis restent en petit. Le titre reste lisible.
+- **Atelier de personnalisation** : une couverture se met à jour en direct à partir du nom, de la phrase, de la couleur, de la texture, de la décoration, de l'écriture et d'une photo locale. Rien n'est enregistré avant « Appliquer mon style ».
+- **Mes catégories** : depuis le budget (« Gérer »), ou depuis « Pochettes », ouvrir la liste, ajouter, renommer, sélectionner un pictogramme, modifier la couleur et l'objectif, réordonner les pochettes, archiver ou supprimer si l'historique le permet. L'identifiant de la catégorie est conservé lors d'un renommage, ainsi que son historique et ses prévisions. Des onglets colorés portant pictogramme et nom permettent de sélectionner directement une pochette.
+- **Tous les défis en un seul endroit** : filtres express, courts, longs, libres, pièces/billets et sans argent, accès aux archives. Modèles de 0,50 €, 1 €, 2 €, 5 €, 10 € et 20 €, seuls ou combinés. Les valeurs à partir de 5 € représentent des billets. Les défis restent volontaires et aucune somme n'est prélevée.
+
+## Nouveau porte-monnaie à compartiments
+
+1. Ouvrir le porte-monnaie à partir de la barre d'accès rapide. Sélectionner **Billets** ou **Pièces**. Tapoter + et − pour compter les quantités de chaque coupure. « Tout saisir » permet de remplir une grille complète (y compris les petits centimes). Le porte-monnaie affiche le total des billets, des pièces et des espèces en temps réel.
+2. Exemple : 1 billet de 20 €, 1 de 10 €, 1 pièce de 2 € et 1 de 1 € donnent **33 €**.
+3. « Enregistrer mon comptage » enregistre un relevé physique du jour. Le solde suivi du journal est distinct. En cas d'écart, le dialogue de rapprochement propose uniquement de déclarer ce qui s'est réellement passé : somme nouvelle, dépense non enregistrée ou transfert depuis/vers une autre pochette. Un transfert ne crée pas d'argent. Annuler le rapprochement conserve le comptage seul. Ne jamais déclarer une entrée nouvelle si le même argent est déjà suivi ailleurs.
+4. Si les deux soldes concordent, « Payer avec mes espèces » permet de préciser les billets et les pièces remis, puis la monnaie rendue. Le dépensé net est la différence. Les quantités restantes et le solde suivi sont mis à jour ensemble. Exemple : remettre 10 € et recevoir 3 € donne une dépense de 7 € et il reste 26 € sur les 33 €. Le programme refuse une quantité supérieure à celle présente dans le porte-monnaie ou un écart non expliqué.
+5. Sélectionner une catégorie au moment du paiement pour que la dépense entre dans le budget hebdomadaire. Le programme écrit alors un transfert interne vers cette catégorie suivi de la dépense, sans compter deux fois l'argent. Le solde de la pochette est inchangé par cette opération.
+6. Si un paiement physique est le dernier mouvement et que le relevé reste identique au résultat de ce paiement, « Annuler le dernier paiement » retire le groupe de mouvements et restaure le comptage précédent. En cas de mouvement ou comptage postérieur, corriger la situation avec de nouveaux mouvements réellement effectués.
+7. Si l'argent sort du porte-monnaie autrement (transfert vers une pochette, saisie classique de dépense), le solde suivi change ; refaire le comptage réel et rapprocher si nécessaire. Les opérations sont des écritures locales, pas des paiements bancaires. Un comptage modifié mais non enregistré reste un brouillon ; le message « Relevé non enregistré » le signale.
 
 ## Commencer
 
@@ -28,7 +46,7 @@ Application personnelle en français, responsive et autonome, sans dépendance, 
 - Plusieurs classeurs, titre, photo locale de couverture (maximum 400 Ko), motifs, emblèmes, couleurs pastel, typographies, modes A6/lecture agrandie ; pages, intercalaires, pochettes et objectifs personnalisables.
 - Pochettes avec historique, entrée, dépense, transfert et archivage sous conditions.
 - Comptage manuel des billets et pièces, total en direct, petite comparaison entre le solde suivi et le relevé physique ; le comptage ne crée jamais automatiquement une entrée. Refaire le relevé chaque semaine.
-- Défis express, courts, longs ou libres, modèles, dates indicatives, pauses, cases personnalisables, défis sans argent. Pièces fixes de 0,50 €, 1 € et 2 €, seules ou combinées. Chaque case financière demande la source et crée un transfert interne ; une case peut être libérée.
+- Défis express, courts, longs ou libres, modèles, dates indicatives, pauses, cases personnalisables, défis sans argent. Pièces fixes de 0,50 €, 1 € et 2 € et billets de 5 €, 10 €, 20 €, seuls ou combinés. Chaque case financière demande la source et crée un transfert interne ; une case peut être libérée.
 - Phrases originales d'encouragement, favoris et phrases personnelles, carnet d'intention relié à de petites actions concrètes, notes et calendrier.
 - Calculatrice rétro à 20 touches rondes, quatre palettes indépendantes, écran façon LCD, opérations et pourcentages, report du montant dans les formulaires.
 - Prévision mensuelle, graphiques et journal des mouvements, export CSV et sauvegarde JSON.
@@ -51,11 +69,11 @@ Application personnelle en français, responsive et autonome, sans dépendance, 
 2. Sur le dépôt existant, envoyer les neuf fichiers de V3 à la racine en remplaçant les anciennes versions (même adresse, même nom de dépôt).
 3. Attendre le déploiement ; recharger l'application. Si une ancienne version est encore visible, fermer puis rouvrir ; une actualisation supplémentaire peut être nécessaire pour le service worker.
 4. Le stockage est compatible avec les données précédentes ; V1 migre vers le modèle V2, V2/V2.1 reçoivent un espace de semaines initialement vide. Si les données locales ne sont pas présentes, restaurer le JSON. **Ne pas effacer les données du navigateur avant d'avoir effectué la sauvegarde.**
-5. Ne pas importer une sauvegarde V3 dans V1/V2 : elles ne connaissent pas les clôtures hebdomadaires.
+5. Ne pas importer une sauvegarde V3.2 dans une ancienne version : elle ne connaît pas les paiements groupés et les nouvelles coupures des défis.
 
 ## Données, confidentialité et limites
 
-- Montants et opérations stockés localement dans le navigateur, à l'adresse du site. Pas de base de données distante, pas de synchronisation automatique entre appareils, pas de connexion bancaire. Le relevé physique des espèces est manuel.
+- Montants et opérations stockés localement dans le navigateur, à l'adresse du site. Pas de base de données distante, pas de synchronisation automatique entre appareils, pas de connexion bancaire. Le relevé physique des espèces est manuel ; le paiement détaillé actualise simultanément les quantités et le journal.
 - Les mouvements de clôture sont des transferts internes vers une pochette, pas des virements bancaires. L'épargne hebdomadaire ne constitue ni revenu nouveau ni dépense.
 - Les fonctions de sauvegarde dépendent de la disponibilité de localStorage. Conserver régulièrement des exports JSON privés, surtout avant de changer de navigateur, d'appareil, de domaine ou de version.
 - Une fois sur GitHub, le code du site peut être public ; les données saisies localement ne sont pas intégrées dans le dépôt. Ne jamais déposer un export JSON, un CSV personnel ni une image personnelle dans le dépôt.
@@ -71,7 +89,7 @@ Aucune installation de dépendances n'est nécessaire. Depuis la racine, avec No
 for f in tests/*.cjs; do node "$f" || exit; done
 ```
 
-Tests de calcul en centimes, conservation des soldes, refus des découverts, migrations et validations, défis et pièces, portefeuille, intentions, calculatrice, navigation des feuilles, ouverture/fermeture, saisie hebdomadaire, transferts, dépenses, clôtures sans double comptage, dépassements, contrôle du solde de fin de semaine, historique, annulation et copie.
+Tests de calcul en centimes, conservation des soldes, refus des découverts, migrations et validations, défis et pièces, portefeuille, intentions, calculatrice, navigation des feuilles, ouverture/fermeture, saisie hebdomadaire, transferts, dépenses, clôtures sans double comptage, dépassements, contrôle du solde de fin de semaine, historique, annulation et copie. Tests V3.2 supplémentaires : comptage exact de 33 €, paiement avec rendu de monnaie, liaison au budget de catégorie, rapprochement, annulation atomique, nouveaux pictogrammes et modèle de défi à billets.
 
 ## Sources d'inspiration (formes génériques, aucun visuel commercial repris)
 

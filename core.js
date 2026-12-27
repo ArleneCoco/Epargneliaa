@@ -6,7 +6,7 @@ const themes=['pastel','sage','rose','lune','noir','marine','terracotta'];
 const colors=['sage','rose','lune','sand','blue','peach','ink'];
 const types=['overview','envelopes','challenges','wallet','intentions','budget','calendar','notes','report'];
 const labels={overview:'Accueil',envelopes:'Mes pochettes',challenges:'Mes défis',wallet:'Mon porte-monnaie',intentions:'Mes intentions',budget:'Budget mensuel',calendar:'Échéances',notes:'Mes notes',report:'Suivi & bilan'};
-const icons={overview:'⌂',envelopes:'▱',challenges:'✿',wallet:'◈',intentions:'✧',budget:'▤',calendar:'▦',notes:'✎',report:'◷'};
+const icons={overview:'🏠',envelopes:'🗂️',challenges:'🎯',wallet:'👛',intentions:'🌷',budget:'🗓️',calendar:'📅',notes:'📝',report:'📊'};
 const id=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const month=()=>today().slice(0,7);
@@ -77,15 +77,16 @@ function calculate(expression){
  const out=addition();if(i!==src.length)throw Error('Expression incomplète.');return Object.is(out,-0)?0:Number(out.toPrecision(14))
 }
 function makeChallenge(pageId,name,total,count,pattern='equal',symbol='✿',color='rose',q=schedule()){return {id:id(),pageId,name,amounts:splitChallenge(total,count,pattern),symbol,color,archived:false,schedule:q}}
+const challengeDenoms=[50,100,200,500,1000,2000];
 function makeCoinChallenge(pageId,name,counts,color='sand',q=schedule()){
- const denoms=[50,100,200];
- if(!Array.isArray(counts)||counts.length!==3||!counts.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||counts.reduce((s,n)=>s+n,0)<1||counts.reduce((s,n)=>s+n,0)>100)throw Error('Choisis entre 1 et 100 pièces au total.');
+ const denoms=challengeDenoms;
+ if(!Array.isArray(counts)||![3,4,5,6].includes(counts.length)||!counts.every(n=>Number.isInteger(n)&&n>=0&&n<=100)||counts.reduce((s,n)=>s+n,0)<1||counts.reduce((s,n)=>s+n,0)>100)throw Error('Choisis entre 1 et 100 pièces ou billets au total.');
  const amounts=counts.flatMap((n,i)=>Array(n).fill(denoms[i]));
  return {id:id(),pageId,name,amounts,symbol:'◉',color,archived:false,schedule:q,kind:'coins'};
 }
 function makeBinder(name='Mon carnet budget',theme='pastel',starter=true){
  const pages=types.map(t=>makePage(t));const ep=pages[1].id,cp=pages[2].id;
- return {id:id(),name,theme,view:'a6',walletCounts:[],inspiration:newInspiration(),habits:[],cover:'botanical',font:'classic',emblem:'✳',coverPhoto:'',subtitle:'Un pas après l’autre',pages, envelopes:starter?[makeEnvelope(ep,'Courses','✿','sage'),makeEnvelope(ep,'Transport','➜','blue'),makeEnvelope(ep,'Loisirs','♡','rose'),makeEnvelope(ep,'Imprévus','✦','sand')]:[],challenges:starter?[makeChallenge(cp,'Mon jardin de 100 €',10000,20,'equal','✿','rose'),makeChallenge(cp,'Petits pas, grands projets',5000,10,'ascending','✦','sage'),makeChallenge(cp,'3 petits pas',300,3,'equal','♡','rose',schedule(today(),3,'daily')),makeChallenge(cp,'Mon projet de saison',6500,13,'equal','☀','sand',schedule(today(),90,'weekly')),makeCoinChallenge(cp,'Mon petit porte-monnaie',[4,4,4],'sand')]:[],ledger:[],plans:{},weeks:{},events:[]}
+ return {id:id(),name,theme,view:'a6',walletCounts:[],inspiration:newInspiration(),habits:[],cover:'botanical',font:'classic',emblem:'',coverPhoto:'',subtitle:'Un pas après l’autre',pages, envelopes:starter?[makeEnvelope(ep,'Courses','🛒','sage'),makeEnvelope(ep,'Transport','🚗','blue'),makeEnvelope(ep,'Loisirs','🎬','rose'),makeEnvelope(ep,'Imprévus','🛟','sand')]:[],challenges:starter?[makeChallenge(cp,'Mon jardin de 100 €',10000,20,'equal','✿','rose'),makeChallenge(cp,'Petits pas, grands projets',5000,10,'ascending','✦','sage'),makeChallenge(cp,'3 petits pas',300,3,'equal','♡','rose',schedule(today(),3,'daily')),makeChallenge(cp,'Mon projet de saison',6500,13,'equal','☀','sand',schedule(today(),90,'weekly')),makeCoinChallenge(cp,'Mon petit porte-monnaie',[4,4,4],'sand')]:[],ledger:[],plans:{},weeks:{},events:[]}
 }
 function createState(){const b=makeBinder();return {version:2,activeBinder:b.id,activePage:b.pages[0].id,binders:[b],settings:{animations:true,calculatorTheme:'rose'}}}
 function envelopeKey(e){return 'e:'+e.id}
@@ -145,6 +146,30 @@ function reopenWeek(b,week){
  b.ledger.splice(-n); 
 }
 
+// A physical cash payment updates the ledger and the denomination count atomically.
+// A category is optional: the internal transfer followed by the expense keeps weekly tracking exact.
+function cashPayment(b,paid,change,category='',note=''){
+ cashTotal(paid);cashTotal(change);
+ const prev=latestWallet(b);if(!prev)throw Error('Enregistre d’abord les billets et les pièces de ton porte-monnaie.');
+ if(prev.date>today()||cashTotal(prev.counts)!==balances(b)[WALLET])throw Error('Mets d’abord le comptage et le solde suivi en concordance.');
+ if(paid.some((n,i)=>n>prev.counts[i]))throw Error('Tu ne peux pas utiliser plus de billets ou de pièces que tu en as.');
+ const amount=cashTotal(paid)-cashTotal(change),after=prev.counts.map((n,i)=>n-paid[i]+change[i]);cashTotal(after);
+ if(amount<=0||amount>balances(b)[WALLET])throw Error('Le montant dépensé doit être positif et disponible.');
+ const e=category?b.envelopes.find(e=>e.id===category&&!e.archived):null;if(category&&!e)throw Error('Catégorie indisponible.');
+ if(b.ledger.length+(e?2:1)>20000)throw Error('Le journal est plein.');
+ const copy={...b,ledger:[...b.ledger],walletCounts:b.walletCounts.map(x=>({...x,counts:[...x.counts]}))},group=id(),date=today();
+ if(e)addTx(copy,{kind:'transfer',from:WALLET,to:envelopeKey(e),amount,date,note:'Paiement espèces · '+e.name,cashGroup:group});
+ addTx(copy,{kind:'expense',from:e?envelopeKey(e):WALLET,to:OUT,amount,date,note:note||'Dépense en espèces',cashGroup:group,cashBefore:[...prev.counts],cashAfter:[...after],cashBeforeDate:prev.date});
+ walletSnapshot(copy,date,after);b.ledger=copy.ledger;b.walletCounts=copy.walletCounts;return amount;
+}
+function undoCashPayment(b){
+ const t=b.ledger.at(-1),last=latestWallet(b);
+ if(!t?.cashGroup||t.kind!=='expense'||!Array.isArray(t.cashBefore)||!last||last.date!==t.date||JSON.stringify(last.counts)!==JSON.stringify(t.cashAfter))throw Error('Ce paiement ne peut pas être annulé automatiquement après un autre comptage ou mouvement.');
+ const n=b.ledger.at(-2)?.cashGroup===t.cashGroup?2:1;
+ if(t.cashBeforeDate===t.date)last.counts=[...t.cashBefore];else b.walletCounts=b.walletCounts.filter(x=>x.id!==last.id);
+ b.ledger.splice(-n);return t.amount;
+}
+
 function validateState(s){
  const fail=()=>{throw Error('Ce fichier ne correspond pas à une sauvegarde Épargnélia valide.')};
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -156,7 +181,7 @@ function validateState(s){
  const mth=v=>typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v);
  if(!obj(s)||![1,2].includes(s.version)||!unique(s.binders)||!s.binders.length||s.binders.length>30||!obj(s.settings)||typeof s.settings.animations!=='boolean'||(s.settings.calculatorTheme!==undefined&&!['rose','mint','lilac','sky'].includes(s.settings.calculatorTheme)))fail();
  for(const b of s.binders){
-  if(!text(b.name,80)||!str(b.subtitle,100)||!themes.includes(b.theme)||!['botanical','linen','dots','stars'].includes(b.cover)||(b.font!==undefined&&!['classic','modern','hand'].includes(b.font))||(b.emblem!==undefined&&!['✳','✿','♡','✦','☾','◇'].includes(b.emblem))||(b.coverPhoto!==undefined&&(!str(b.coverPhoto,600000)||(b.coverPhoto!==''&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.coverPhoto))))||!unique(b.pages)||!b.pages.length||b.pages.length>100||!unique(b.envelopes)||b.envelopes.length>1000||!unique(b.challenges)||b.challenges.length>200||!unique(b.ledger)||b.ledger.length>20000||!unique(b.events)||b.events.length>2000||!obj(b.plans))fail();
+  if(!text(b.name,80)||!str(b.subtitle,100)||!themes.includes(b.theme)||!['botanical','linen','dots','stars'].includes(b.cover)||(b.font!==undefined&&!['classic','modern','hand'].includes(b.font))||(b.emblem!==undefined&&!['','✳','✿','♡','✦','☾','◇'].includes(b.emblem))||(b.coverPhoto!==undefined&&(!str(b.coverPhoto,600000)||(b.coverPhoto!==''&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.coverPhoto))))||!unique(b.pages)||!b.pages.length||b.pages.length>100||!unique(b.envelopes)||b.envelopes.length>1000||!unique(b.challenges)||b.challenges.length>200||!unique(b.ledger)||b.ledger.length>20000||!unique(b.events)||b.events.length>2000||!obj(b.plans))fail();
   for(const p of b.pages)if(!types.includes(p.type)||!text(p.title,80)||!str(p.notes,30000)||!colors.includes(p.color)||(p.sticker!==undefined&&!['','✳','✿','♡','✦','☾','◇'].includes(p.sticker)))fail();
   for(const e of b.envelopes)if(!b.pages.some(p=>p.id===e.pageId&&p.type==='envelopes')||!text(e.name,80)||!text(e.icon,12)||!colors.includes(e.color)||!amt(e.target)||typeof e.archived!=='boolean')fail();
   for(const c of b.challenges)if(!b.pages.some(p=>p.id===c.pageId&&p.type==='challenges')||!text(c.name,80)||!text(c.symbol,12)||!colors.includes(c.color)||!Array.isArray(c.amounts)||!c.amounts.length||c.amounts.length>100||!c.amounts.every(x=>amt(x)&&x>0)||c.amounts.reduce((a,x)=>a+x,0)>MAX||typeof c.archived!=='boolean')fail();
@@ -164,7 +189,7 @@ function validateState(s){
    const qs=q=>obj(q)&&typeof q.paused==='boolean'&&typeof q.start==='string'&&Number.isInteger(q.duration)&&q.duration>=0&&q.duration<=730&&['free','daily','weekly','monthly'].includes(q.cadence)&&((q.duration===0&&q.start==='')||(q.duration>0&&validDate(q.start)));
    if(!['a6','large'].includes(b.view)||!unique(b.walletCounts)||b.walletCounts.length>1000||new Set(b.walletCounts.map(x=>x.date)).size!==b.walletCounts.length||!unique(b.habits)||b.habits.length>100||!obj(b.inspiration)||!unique(b.inspiration.custom)||b.inspiration.custom.length>200||!Array.isArray(b.inspiration.favorites)||b.inspiration.favorites.length>236||new Set(b.inspiration.favorites).size!==b.inspiration.favorites.length||!obj(b.inspiration.journal))fail();
    for(const w of b.walletCounts){if(!validDate(w.date))fail();try{cashTotal(w.counts)}catch{fail()}}
-   for(const c of b.challenges)if(!qs(c.schedule)||(c.kind!==undefined&&(c.kind!=='coins'||!c.amounts.every(a=>[50,100,200].includes(a)))))fail();
+   for(const c of b.challenges)if(!qs(c.schedule)||(c.kind!==undefined&&(c.kind!=='coins'||!c.amounts.every(a=>challengeDenoms.includes(a)))))fail();
    for(const h of b.habits)if(!b.pages.some(p=>p.id===h.pageId&&p.type==='challenges')||!text(h.name,80)||!text(h.task,300)||!text(h.symbol,12)||!colors.includes(h.color)||!Number.isInteger(h.count)||h.count<1||h.count>100||!Array.isArray(h.done)||new Set(h.done).size!==h.done.length||!h.done.every(i=>Number.isInteger(i)&&i>=0&&i<h.count)||typeof h.archived!=='boolean'||!qs(h.schedule))fail();
    for(const a of b.inspiration.custom)if(!text(a.text,240)||!Object.hasOwn(phraseCategories,a.category)||builtInPhrases.some(x=>x.id===a.id))fail();
    for(const f of b.inspiration.favorites)if(!phrases(b).some(a=>a.id===f))fail();
@@ -176,6 +201,12 @@ function validateState(s){
   if(!obj(b.weeks)||Object.keys(b.weeks).length>1000)fail();
   for(const [w,q] of Object.entries(b.weeks)){if(!validDate(w)||weekStart(w)!==w||!obj(q)||!obj(q.caps)||Object.entries(q.caps).some(([id,v])=>!b.envelopes.some(e=>e.id===id)||!amt(v))||Object.values(q.caps).reduce((a,v)=>a+v,0)>MAX)fail()}
   for(const t of b.ledger)if(t.weekClose!==undefined){const w=t.weekClose;if(!validDate(w)||!b.weeks[w]||t.kind!=='transfer'||!Object.hasOwn(b.weeks[w].caps,t.from.slice(2))||!t.from.startsWith('e:')||!t.to.startsWith('e:')||Object.hasOwn(b.weeks[w].caps,t.to.slice(2))||t.date<datePlus(w,6))fail()}
+  for(let i=0;i<b.ledger.length;i++){const t=b.ledger[i];if(t.cashGroup===undefined)continue;if(!ident(t.cashGroup))fail();
+   if(t.kind==='transfer'){const next=b.ledger[i+1];if(t.from!==WALLET||!next||next.cashGroup!==t.cashGroup||next.kind!=='expense'||next.from!==t.to||next.amount!==t.amount||next.date!==t.date)fail()}
+   else if(t.kind==='expense'){if(!validDate(t.cashBeforeDate)||t.cashBeforeDate>t.date)fail();try{if(cashTotal(t.cashBefore)-cashTotal(t.cashAfter)!==t.amount)fail()}catch{fail()}
+    if(t.from!==WALLET&&b.ledger[i-1]?.cashGroup!==t.cashGroup)fail();
+   }else fail();
+  }
   // Replay to detect negative balances, invalid references, and inconsistent challenge check states.
   const copy={...b,ledger:[]};
   for(const t of b.ledger){if(!str(t.note,300))fail();try{checkTx(copy,t)}catch{fail()}copy.ledger.push(t)}
@@ -185,5 +216,5 @@ function validateState(s){
  if(s.settings.calculatorTheme===undefined)s.settings.calculatorTheme='rose';
  return s
 }
-return {weekStart,weekPlan,weekReport,setWeekPlan,closeWeek,reopenWeek,POOL,WALLET,OUT,MAX,themes,colors,types,labels,icons,id,today,month,fmt,parseAmount,requireAmount,validDate,makePage,makeEnvelope,makeChallenge,splitChallenge,makeBinder,createState,envelopeKey,challengeKey,checkedTiles,balances,totalBalance,bucketName,checkTx,addTx,monthly,plan,validateState,phraseCategories,builtInPhrases,phrases,phraseOfDay,schedule,timing,datePlus,durationGroup,makeHabit,challengeTemplates,habitTemplates,historyMonths,financialOverview,calculate,makeCoinChallenge,denominations,cashTotal,walletSnapshot,latestWallet};
+return {cashPayment,undoCashPayment,challengeDenoms,weekStart,weekPlan,weekReport,setWeekPlan,closeWeek,reopenWeek,POOL,WALLET,OUT,MAX,themes,colors,types,labels,icons,id,today,month,fmt,parseAmount,requireAmount,validDate,makePage,makeEnvelope,makeChallenge,splitChallenge,makeBinder,createState,envelopeKey,challengeKey,checkedTiles,balances,totalBalance,bucketName,checkTx,addTx,monthly,plan,validateState,phraseCategories,builtInPhrases,phrases,phraseOfDay,schedule,timing,datePlus,durationGroup,makeHabit,challengeTemplates,habitTemplates,historyMonths,financialOverview,calculate,makeCoinChallenge,denominations,cashTotal,walletSnapshot,latestWallet};
 });
