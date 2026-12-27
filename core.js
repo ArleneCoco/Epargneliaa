@@ -85,7 +85,7 @@ function makeCoinChallenge(pageId,name,counts,color='sand',q=schedule()){
 }
 function makeBinder(name='Mon carnet budget',theme='pastel',starter=true){
  const pages=types.map(t=>makePage(t));const ep=pages[1].id,cp=pages[2].id;
- return {id:id(),name,theme,view:'a6',walletCounts:[],inspiration:newInspiration(),habits:[],cover:'botanical',font:'classic',emblem:'✳',coverPhoto:'',subtitle:'Un pas après l’autre',pages, envelopes:starter?[makeEnvelope(ep,'Courses','✿','sage'),makeEnvelope(ep,'Transport','➜','blue'),makeEnvelope(ep,'Loisirs','♡','rose'),makeEnvelope(ep,'Imprévus','✦','sand')]:[],challenges:starter?[makeChallenge(cp,'Mon jardin de 100 €',10000,20,'equal','✿','rose'),makeChallenge(cp,'Petits pas, grands projets',5000,10,'ascending','✦','sage'),makeChallenge(cp,'3 petits pas',300,3,'equal','♡','rose',schedule(today(),3,'daily')),makeChallenge(cp,'Mon projet de saison',6500,13,'equal','☀','sand',schedule(today(),90,'weekly')),makeCoinChallenge(cp,'Mon petit porte-monnaie',[4,4,4],'sand')]:[],ledger:[],plans:{},events:[]}
+ return {id:id(),name,theme,view:'a6',walletCounts:[],inspiration:newInspiration(),habits:[],cover:'botanical',font:'classic',emblem:'✳',coverPhoto:'',subtitle:'Un pas après l’autre',pages, envelopes:starter?[makeEnvelope(ep,'Courses','✿','sage'),makeEnvelope(ep,'Transport','➜','blue'),makeEnvelope(ep,'Loisirs','♡','rose'),makeEnvelope(ep,'Imprévus','✦','sand')]:[],challenges:starter?[makeChallenge(cp,'Mon jardin de 100 €',10000,20,'equal','✿','rose'),makeChallenge(cp,'Petits pas, grands projets',5000,10,'ascending','✦','sage'),makeChallenge(cp,'3 petits pas',300,3,'equal','♡','rose',schedule(today(),3,'daily')),makeChallenge(cp,'Mon projet de saison',6500,13,'equal','☀','sand',schedule(today(),90,'weekly')),makeCoinChallenge(cp,'Mon petit porte-monnaie',[4,4,4],'sand')]:[],ledger:[],plans:{},weeks:{},events:[]}
 }
 function createState(){const b=makeBinder();return {version:2,activeBinder:b.id,activePage:b.pages[0].id,binders:[b],settings:{animations:true,calculatorTheme:'rose'}}}
 function envelopeKey(e){return 'e:'+e.id}
@@ -115,6 +115,36 @@ function checkTx(b,t){
 function addTx(b,tx){const t={id:id(),date:today(),note:'',...tx};checkTx(b,t);b.ledger.push(t);return t}
 function monthly(b,m){const tx=b.ledger.filter(t=>t.date.startsWith(m+'-'));return {income:tx.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount,0),expense:tx.filter(t=>t.kind==='expense').reduce((s,t)=>s+t.amount,0),saved:tx.filter(t=>t.kind==='challenge'||t.kind==='release').reduce((s,t)=>s+(t.kind==='challenge'?t.amount:-t.amount),0),tx}}
 function plan(b,m){return b.plans[m]||{income:0,fixed:0,variable:0,savings:0}}
+// Weeks use ISO calendar dates, Monday inclusive through Sunday inclusive.
+function weekStart(day=today()){if(!validDate(day))throw Error('Date invalide.');const d=new Date(day+'T12:00:00Z');return datePlus(day,-((d.getUTCDay()+6)%7))}
+function weekPlan(b,week){return b.weeks?.[week]||{caps:{}}}
+function weekReport(b,week) {
+ if(weekStart(week)!==week)throw Error('La semaine commence le lundi.');
+ const caps=weekPlan(b,week).caps,end=datePlus(week,6),bal=balances(b);
+ const endBal=balances({...b,ledger:b.ledger.filter(t=>t.date<=end)});
+ const rows=Object.entries(caps).map(([id,cap])=>{const e=b.envelopes.find(e=>e.id===id);if(!e)throw Error('Pochette introuvable.');const key=envelopeKey(e),spent=b.ledger.filter(t=>t.kind==='expense'&&t.from===key&&t.date>=week&&t.date<=end).reduce((s,t)=>s+t.amount,0);return {id,name:e.name,color:e.color,cap,spent,remaining:cap-spent,balance:bal[key]||0,endBalance:Math.max(0,endBal[key]||0),archived:e.archived}});
+ const planned=rows.reduce((s,r)=>s+r.cap,0),spent=rows.reduce((s,r)=>s+r.spent,0),remaining=planned-spent,closed=b.ledger.filter(t=>t.weekClose===week),saved=closed.reduce((s,t)=>s+t.amount,0);
+ let allowance=Math.max(0,remaining);const moves=rows.map(r=>{const amount=Math.min(allowance,Math.max(0,r.remaining),r.archived?0:Math.min(r.balance,r.endBalance));allowance-=amount;return {id:r.id,amount}}).filter(r=>r.amount>0);
+ return {week,end,rows,planned,spent,remaining,saved,closed:closed.length>0,eligible:closed.length?0:moves.reduce((s,r)=>s+r.amount,0),moves:closed.length?[]:moves,closeDate:closed[0]?.date};
+}
+function setWeekPlan(b,week,caps){
+ if(weekStart(week)!==week||!caps||typeof caps!=='object'||Array.isArray(caps))throw Error('Budget hebdomadaire invalide.');
+ if(weekReport(b,week).closed)throw Error('Cette semaine est déjà clôturée.');
+ let sum=0;for(const [id,cap] of Object.entries(caps)){if(!b.envelopes.some(e=>e.id===id&&!e.archived)||!Number.isSafeInteger(cap)||cap<0||cap>MAX)throw Error('Catégorie ou montant invalide.');sum+=cap}if(sum>MAX)throw Error('Budget trop élevé.');
+ b.weeks??={};if(!b.weeks[week]&&Object.keys(b.weeks).length>=1000)throw Error('Limite de semaines atteinte.');b.weeks[week]={caps:{...caps}};
+}
+function closeWeek(b,week,dest,date=today()){
+ const r=weekReport(b,week);if(r.closed)throw Error('Semaine déjà clôturée.');if(!validDate(date)||date<r.end||date>today())throw Error('Clôture possible à partir du dimanche.');
+ if(!r.eligible)throw Error('Aucun reste disponible à épargner.');
+ const e=b.envelopes.find(e=>e.id===dest&&!e.archived);if(!e||Object.hasOwn(weekPlan(b,week).caps,dest))throw Error('Choisis une pochette hors catégories de cette semaine.');
+ if(b.ledger.length+r.moves.length>20000)throw Error('Limite du journal atteinte.');
+ const copy={...b,ledger:[...b.ledger]};for(const m of r.moves)addTx(copy,{kind:'transfer',from:'e:'+m.id,to:envelopeKey(e),amount:m.amount,date,note:'Épargne fin de semaine '+week,weekClose:week});b.ledger=copy.ledger;return r.eligible;
+}
+function reopenWeek(b,week){
+ const r=weekReport(b,week),n=b.ledger.filter(t=>t.weekClose===week).length;if(!r.closed||!b.ledger.slice(-n).every(t=>t.weekClose===week))throw Error('Cette clôture ne peut être annulée que si ses transferts sont les derniers mouvements du journal.');
+ b.ledger.splice(-n); 
+}
+
 function validateState(s){
  const fail=()=>{throw Error('Ce fichier ne correspond pas à une sauvegarde Épargnélia valide.')};
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -142,6 +172,10 @@ function validateState(s){
   }
   for(const [m,p] of Object.entries(b.plans))if(!mth(m)||!obj(p)||!['income','fixed','variable','savings'].every(k=>amt(p[k])))fail();
   for(const e of b.events)if(!text(e.title,80)||!validDate(e.date)||!amt(e.amount)||typeof e.done!=='boolean')fail();
+  if(b.weeks===undefined)b.weeks={};
+  if(!obj(b.weeks)||Object.keys(b.weeks).length>1000)fail();
+  for(const [w,q] of Object.entries(b.weeks)){if(!validDate(w)||weekStart(w)!==w||!obj(q)||!obj(q.caps)||Object.entries(q.caps).some(([id,v])=>!b.envelopes.some(e=>e.id===id)||!amt(v))||Object.values(q.caps).reduce((a,v)=>a+v,0)>MAX)fail()}
+  for(const t of b.ledger)if(t.weekClose!==undefined){const w=t.weekClose;if(!validDate(w)||!b.weeks[w]||t.kind!=='transfer'||!Object.hasOwn(b.weeks[w].caps,t.from.slice(2))||!t.from.startsWith('e:')||!t.to.startsWith('e:')||Object.hasOwn(b.weeks[w].caps,t.to.slice(2))||t.date<datePlus(w,6))fail()}
   // Replay to detect negative balances, invalid references, and inconsistent challenge check states.
   const copy={...b,ledger:[]};
   for(const t of b.ledger){if(!str(t.note,300))fail();try{checkTx(copy,t)}catch{fail()}copy.ledger.push(t)}
@@ -151,5 +185,5 @@ function validateState(s){
  if(s.settings.calculatorTheme===undefined)s.settings.calculatorTheme='rose';
  return s
 }
-return {POOL,WALLET,OUT,MAX,themes,colors,types,labels,icons,id,today,month,fmt,parseAmount,requireAmount,validDate,makePage,makeEnvelope,makeChallenge,splitChallenge,makeBinder,createState,envelopeKey,challengeKey,checkedTiles,balances,totalBalance,bucketName,checkTx,addTx,monthly,plan,validateState,phraseCategories,builtInPhrases,phrases,phraseOfDay,schedule,timing,datePlus,durationGroup,makeHabit,challengeTemplates,habitTemplates,historyMonths,financialOverview,calculate,makeCoinChallenge,denominations,cashTotal,walletSnapshot,latestWallet};
+return {weekStart,weekPlan,weekReport,setWeekPlan,closeWeek,reopenWeek,POOL,WALLET,OUT,MAX,themes,colors,types,labels,icons,id,today,month,fmt,parseAmount,requireAmount,validDate,makePage,makeEnvelope,makeChallenge,splitChallenge,makeBinder,createState,envelopeKey,challengeKey,checkedTiles,balances,totalBalance,bucketName,checkTx,addTx,monthly,plan,validateState,phraseCategories,builtInPhrases,phrases,phraseOfDay,schedule,timing,datePlus,durationGroup,makeHabit,challengeTemplates,habitTemplates,historyMonths,financialOverview,calculate,makeCoinChallenge,denominations,cashTotal,walletSnapshot,latestWallet};
 });
